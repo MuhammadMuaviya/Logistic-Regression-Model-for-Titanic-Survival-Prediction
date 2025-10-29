@@ -1,0 +1,96 @@
+Import Required Libraries
+-------------------------------
+import pandas as pd
+import numpy as np
+import matplotlib.pyplot as plt
+import seaborn as sns
+
+from sklearn.model_selection import train_test_split
+from sklearn.linear_model import LogisticRegression
+from sklearn.metrics import (
+    accuracy_score, precision_score, recall_score, f1_score,
+    confusion_matrix, roc_curve, roc_auc_score,
+    ConfusionMatrixDisplay, RocCurveDisplay
+)
+
+-------------------------------
+1. Dataset Loading and Preparation
+-------------------------------
+print("📥 Loading Titanic dataset...")
+df = pd.read_csv("titanic_preprocessed.csv")  # Ensure this file is preprocessed
+
+print("\n🔍 Dataset Preview:")
+print(df.head())
+
+Define features and target
+X = df.drop("Survived", axis=1)
+y = df["Survived"]
+
+-------------------------------
+ 2. Train-Test Split (80/20)
+-------------------------------
+X_train, X_test, y_train, y_test = train_test_split(
+    X, y, test_size=0.2, random_state=42, stratify=y
+)
+print(f"\n✅ Data split complete: {X_train.shape[0]} training samples, {X_test.shape[0]} testing samples")
+
+# -------------------------------
+# 3. Logistic Regression Model Training
+# -------------------------------
+model = LogisticRegression(max_iter=1000)
+model.fit(X_train, y_train)
+print("\n🤖 Model training complete.")
+
+# -------------------------------
+# 4. Predictions and Performance Metrics
+# -------------------------------
+y_pred = model.predict(X_test)
+y_prob = model.predict_proba(X_test)[:, 1]  # Probabilities for ROC
+
+# Calculate metrics
+accuracy = accuracy_score(y_test, y_pred)
+precision = precision_score(y_test, y_pred)
+recall = recall_score(y_test, y_pred)
+f1 = f1_score(y_test, y_pred)
+
+print("\n📊 Classification Metrics:")
+print(f"Accuracy:  {accuracy:.4f}")
+print(f"Precision: {precision:.4f}")
+print(f"Recall:    {recall:.4f}")
+print(f"F1-score:  {f1:.4f}")
+
+# -------------------------------
+# 5. Confusion Matrix Visualization
+# -------------------------------
+cm = confusion_matrix(y_test, y_pred)
+disp = ConfusionMatrixDisplay(confusion_matrix=cm, display_labels=model.classes_)
+fig_cm, ax_cm = plt.subplots(figsize=(6, 5))
+disp.plot(ax=ax_cm, cmap='Blues')
+plt.title("Confusion Matrix")
+plt.tight_layout()
+plt.savefig("confusion_matrix.png", dpi=300)
+plt.show()
+
+# -------------------------------
+# 6. ROC Curve and AUC
+# -------------------------------
+fpr, tpr, thresholds = roc_curve(y_test, y_prob)
+auc_score = roc_auc_score(y_test, y_prob)
+
+fig_roc, ax_roc = plt.subplots(figsize=(6, 5))
+RocCurveDisplay(fpr=fpr, tpr=tpr, roc_auc=auc_score, estimator_name="Logistic Regression").plot(ax=ax_roc)
+plt.title(f"ROC Curve (AUC = {auc_score:.4f})")
+plt.tight_layout()
+plt.savefig("roc_curve.png", dpi=300)
+plt.show()
+
+# -------------------------------
+# 7. Interpretation
+# -------------------------------
+print("\n🧠 Interpretation:")
+print(f"- Accuracy of {accuracy:.2f} indicates overall correct predictions.")
+print(f"- Precision of {precision:.2f} shows how many predicted survivors were actual survivors.")
+print(f"- Recall of {recall:.2f} reflects how many actual survivors were correctly identified.")
+print(f"- F1-score of {f1:.2f} balances precision and recall.")
+print(f"- AUC of {auc_score:.2f} suggests the model's ability to distinguish between survival and non-survival.")
+print("- Confusion matrix and ROC curve provide visual insights into classification performance.")
